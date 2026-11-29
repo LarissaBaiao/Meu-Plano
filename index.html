@@ -150,6 +150,7 @@ li:last-child > .entry{border-bottom:0}
 .kcard-body{border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px;border-radius:8px;min-width:0}
 .kcard-title{font-weight:800;overflow-wrap:anywhere}
 .kcard-note{font-size:13px;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
+.kcard-link{align-self:flex-start;font-size:13px;font-weight:800;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:6px 0}
 .kmove{display:flex;justify-content:space-between}
 .kmove button{width:40px;height:36px;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:10px;font-size:18px;font-weight:800}
 .kmove button:disabled{opacity:.25;cursor:default}
@@ -357,6 +358,9 @@ textarea{resize:vertical;min-height:84px}
     <label for="card-note">Anotação
       <textarea id="card-note" maxlength="600"></textarea>
     </label>
+    <label for="card-link">Link
+      <input id="card-link" type="url" inputmode="url" maxlength="500" autocomplete="off" placeholder="https://">
+    </label>
     <label for="card-col">Coluna
       <select id="card-col"></select>
     </label>
@@ -460,6 +464,7 @@ textarea{resize:vertical;min-height:84px}
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  function safeLink(u) { return typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u); }
   function today() {
     var d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -586,6 +591,7 @@ textarea{resize:vertical;min-height:84px}
         mine.map(function (k) {
           return '<article class="kcard sticker"><button type="button" class="kcard-body" data-act="edit-card" data-id="' + esc(k.id) + '">' +
             '<span class="kcard-title">' + esc(k.title) + '</span>' + (k.note ? '<span class="kcard-note">' + esc(k.note) + '</span>' : '') + '</button>' +
+            (safeLink(k.link) ? '<a class="kcard-link" href="' + esc(k.link) + '" target="_blank" rel="noopener">' + (/canva\.com/.test(k.link) ? 'Abrir no Canva ↗' : 'Abrir link ↗') + '</a>' : '') +
             '<div class="kmove"><button type="button" data-act="move" data-dir="-1" data-id="' + esc(k.id) + '" aria-label="Mover para a coluna anterior"' + (i === 0 ? ' disabled' : '') + '>←</button>' +
             '<button type="button" data-act="move" data-dir="1" data-id="' + esc(k.id) + '" aria-label="Mover para a próxima coluna"' + (i === COLS.length - 1 ? ' disabled' : '') + '>→</button></div></article>';
         }).join('') +
@@ -630,6 +636,7 @@ textarea{resize:vertical;min-height:84px}
     $('card-col').innerHTML = COLS.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('');
     $('card-title').value = k ? k.title || '' : '';
     $('card-note').value = k ? k.note || '' : '';
+    $('card-link').value = k ? k.link || '' : '';
     $('card-col').value = k ? k.col || 'afazer' : col;
     resetDel($('card-del'), !k);
     $('card-dlg').showModal();
@@ -706,7 +713,8 @@ textarea{resize:vertical;min-height:84px}
   });
   $('card-form').addEventListener('submit', function (ev) {
     ev.preventDefault();
-    var data = { title: $('card-title').value.trim(), note: $('card-note').value.trim(), col: $('card-col').value };
+    var lk = $('card-link').value.trim();
+    var data = { title: $('card-title').value.trim(), note: $('card-note').value.trim(), col: $('card-col').value, link: safeLink(lk) ? lk : '' };
     if (!data.title) return;
     var p;
     if (editCard) p = db.doc('cards/' + editCard.id).update(data);
@@ -847,7 +855,50 @@ textarea{resize:vertical;min-height:84px}
     $('bk-info').textContent = 'Backup restaurado. Seus dados já estão nas outras telas.';
   });
 
-  start(localDb());
+  /* cards dos posts do Canva, entram uma vez só (não duplicam) */
+  var POSTS_CANVA = [
+    ['4 frameworks de priorização além do RICE', 'https://www.canva.com/d/wC3jCT8Q9OXtuGt'],
+    ['Evals de IA viraram trabalho do PM', 'https://www.canva.com/d/iMa6s4hISDZWdsd'],
+    ['10 agentes de IA para gestão de projetos', 'https://www.canva.com/d/bffp99wfjDxb0JZ'],
+    ['5 perguntas que todo contexto precisa responder', 'https://www.canva.com/d/K0q9Lr9oxv0z4nw'],
+    ['6 prompts de IA para PMs', 'https://www.canva.com/d/jkLbq--8Tt3u7UQ'],
+    ['Oceano Azul da senioridade em Produto', 'https://www.canva.com/d/AmOhqmTZgAVdCGp'],
+    ['PMO Polícia x PMO Motor', 'https://www.canva.com/d/uKdOKZm0or720Sc'],
+    ['PM em T', 'https://www.canva.com/d/RRI9avA0ZhJcACj'],
+    ['Priorização', 'https://www.canva.com/d/o2kMk7BexsBpAwV'],
+    ['SAFe x Scrum', 'https://www.canva.com/d/Dnon7cQpvp7ijdi'],
+    ['Estratégia de produto em 1 semana', 'https://www.canva.com/d/_Dss3w4Ff7lEO_i'],
+    ['Como apresentar resultados ao C-Level', 'https://www.canva.com/d/urWBG-CrG169cuQ'],
+    ['Discovery de Produto', 'https://www.canva.com/d/MGkGjhABhWF3WL2'],
+    ['Transição para Produto', 'https://www.canva.com/d/9SP8Lvl0yI3J56e'],
+    ['Fluxograma ou BPMN', 'https://www.canva.com/d/ITdWt9gpAsRN5t5'],
+    ['OKR x KPI', 'https://www.canva.com/d/drdy2RuJFqqMWaB'],
+    ['Antes e depois da IA no trabalho do PM', 'https://www.canva.com/d/2lttuu_PxgiMfYf'],
+    ['Ter dados não é conhecer o cliente (Discovery)', 'https://www.canva.com/d/IKquLLtwQquRpaB'],
+    ['Processo antes de automatizar com agentes de IA', 'https://www.canva.com/d/xvGjV-1rKlJq-tU'],
+    ['10 termos de IA para PMs', 'https://www.canva.com/d/W-94mFy4tqMnUL2'],
+    ['IA como segundo cérebro de Produto', 'https://www.canva.com/d/mU-RF7UmbD3v8RN'],
+    ['O papel do PM está mudando', 'https://www.canva.com/d/aNmx0AkYkpgbIJJ'],
+    ['Meme: MVP', 'https://www.canva.com/d/sP4xUjNHmzE7KPE']
+  ];
+  function seedPosts(d) {
+    var FLAG = 'plano-seed-canva-1';
+    try { if (localStorage.getItem(FLAG)) return; } catch (e) { return; }
+    var have = {};
+    d.collection('cards').onSnapshot(function (snap) {
+      if (have.done) return; have.done = true;
+      rows(snap).forEach(function (k) { if (k.link) have[k.link] = 1; });
+      var base = Date.now(), jobs = [];
+      POSTS_CANVA.forEach(function (p, i) {
+        if (have[p[1]]) return;
+        jobs.push(d.collection('cards').add({ title: 'Post: ' + p[0], note: 'Pronto no Canva. Falta publicar.', col: 'afazer', link: p[1], order: base + i }));
+      });
+      Promise.all(jobs).then(function () { try { localStorage.setItem(FLAG, '1'); } catch (e) {} }, function () {});
+    });
+  }
+  var local = localDb();
+  seedPosts(local);
+  start(local);
   lastBackup();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});

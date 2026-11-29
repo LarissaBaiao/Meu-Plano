@@ -1,5 +1,5 @@
 // Guarda os arquivos do app para abrir sem internet. Os dados do plano ficam no aparelho, fora daqui.
-const CACHE = 'meu-plano-v2';
+const CACHE = 'meu-plano-v3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'avatar.jpg', 's-pm.png', 's-check.png', 's-fone.png', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {

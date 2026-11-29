@@ -881,15 +881,31 @@ textarea{resize:vertical;min-height:84px}
     ['O papel do PM está mudando', 'https://www.canva.com/d/aNmx0AkYkpgbIJJ'],
     ['Meme: MVP', 'https://www.canva.com/d/sP4xUjNHmzE7KPE']
   ];
-  function seedPosts(d) {
-    var FLAG = 'plano-seed-canva-1';
+  var POSTS_CANVA_2 = [
+    ['Product Management', 'DAHa0u9NPYg'],
+    ['Plugin de Product Management do Claude', 'DAHa0sJum-w'],
+    ['Tipos de Product Owner', 'DAHa0np5XUk'],
+    ['Aprendizagem com Claude', 'DAHa0j9Nq_U'],
+    ['Gestão de projetos', 'DAHa0g18oLE'],
+    ['Scrum Master', 'DAHa0iCVsd0'],
+    ['6 IAs para PMs', 'DAHa0eGr3_Y'],
+    ['Program Manager', 'DAHabuphRV0'],
+    ['Scrum de fachada', 'DAHabsjRHII'],
+    ['Resumo de produto', 'DAHabiBhDck'],
+    ['PO, PM e Product Designer', 'DAHaXDRMiqw'],
+    ['Scrum e Kanban nos Requisitos', 'DAHaXJngAp4'],
+    ['Papéis no Time Ágil', 'DAHaXF4j49c'],
+    ['PMO x Project x Product Manager', 'DAHaXB8pPFE'],
+    ['Discovery com 5W2H', 'DAHaWNPzwDQ']
+  ].map(function (p) { return [p[0], 'https://www.canva.com/design/' + p[1] + '/edit']; });
+  function seedPosts(d, FLAG, LIST) {
     try { if (localStorage.getItem(FLAG)) return; } catch (e) { return; }
     var have = {};
     d.collection('cards').onSnapshot(function (snap) {
       if (have.done) return; have.done = true;
       rows(snap).forEach(function (k) { if (k.link) have[k.link] = 1; });
       var base = Date.now(), jobs = [];
-      POSTS_CANVA.forEach(function (p, i) {
+      LIST.forEach(function (p, i) {
         if (have[p[1]]) return;
         jobs.push(d.collection('cards').add({ title: 'Post: ' + p[0], note: 'Pronto no Canva. Falta publicar.', col: 'afazer', link: p[1], order: base + i }));
       });
@@ -897,7 +913,8 @@ textarea{resize:vertical;min-height:84px}
     });
   }
   var local = localDb();
-  seedPosts(local);
+  seedPosts(local, 'plano-seed-canva-1', POSTS_CANVA);
+  seedPosts(local, 'plano-seed-canva-2', POSTS_CANVA_2);
   start(local);
   lastBackup();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});

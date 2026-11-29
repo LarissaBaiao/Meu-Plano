@@ -149,7 +149,9 @@ li:last-child > .entry{border-bottom:0}
 .kcard{padding:10px 12px 6px;display:flex;flex-direction:column;gap:4px;border-radius:16px}
 .kcard-body{border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px;border-radius:8px;min-width:0}
 .kcard-title{font-weight:800;overflow-wrap:anywhere}
-.kcard-note{font-size:13px;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
+.kcard-note{font-size:13px;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden}
+.kcard-acts{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.kcard-copy{border:0;background:none;padding:6px 0;font:inherit;font-size:13px;font-weight:800;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .kcard-link{align-self:flex-start;font-size:13px;font-weight:800;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:6px 0}
 .kmove{display:flex;justify-content:space-between}
 .kmove button{width:40px;height:36px;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:10px;font-size:18px;font-weight:800}
@@ -355,8 +357,8 @@ textarea{resize:vertical;min-height:84px}
     <label for="card-title">Projeto
       <input id="card-title" type="text" required maxlength="120" autocomplete="off">
     </label>
-    <label for="card-note">Anotação
-      <textarea id="card-note" maxlength="600"></textarea>
+    <label for="card-note">Anotação / legenda
+      <textarea id="card-note" maxlength="2200" rows="6"></textarea>
     </label>
     <label for="card-link">Link
       <input id="card-link" type="url" inputmode="url" maxlength="500" autocomplete="off" placeholder="https://">
@@ -463,6 +465,15 @@ textarea{resize:vertical;min-height:84px}
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
+  }
+  function copyText(t, btn) {
+    function done() { var o = btn.textContent; btn.textContent = 'Copiada ✓'; setTimeout(function () { btn.textContent = o; }, 1500); }
+    function legacy() {
+      var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length);
+      try { document.execCommand('copy'); done(); } catch (e) {} ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, legacy); else legacy();
   }
   function safeLink(u) { return typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u); }
   function today() {
@@ -591,7 +602,10 @@ textarea{resize:vertical;min-height:84px}
         mine.map(function (k) {
           return '<article class="kcard sticker"><button type="button" class="kcard-body" data-act="edit-card" data-id="' + esc(k.id) + '">' +
             '<span class="kcard-title">' + esc(k.title) + '</span>' + (k.note ? '<span class="kcard-note">' + esc(k.note) + '</span>' : '') + '</button>' +
-            (safeLink(k.link) ? '<a class="kcard-link" href="' + esc(k.link) + '" target="_blank" rel="noopener">' + (/canva\.com/.test(k.link) ? 'Abrir no Canva ↗' : 'Abrir link ↗') + '</a>' : '') +
+            ((safeLink(k.link) || k.note) ? '<div class="kcard-acts">' +
+              (safeLink(k.link) ? '<a class="kcard-link" href="' + esc(k.link) + '" target="_blank" rel="noopener">' + (/canva\.com/.test(k.link) ? 'Abrir no Canva ↗' : 'Abrir link ↗') + '</a>' : '') +
+              (k.note ? '<button type="button" class="kcard-copy" data-act="copy-note" data-id="' + esc(k.id) + '">Copiar legenda</button>' : '') +
+            '</div>' : '') +
             '<div class="kmove"><button type="button" data-act="move" data-dir="-1" data-id="' + esc(k.id) + '" aria-label="Mover para a coluna anterior"' + (i === 0 ? ' disabled' : '') + '>←</button>' +
             '<button type="button" data-act="move" data-dir="1" data-id="' + esc(k.id) + '" aria-label="Mover para a próxima coluna"' + (i === COLS.length - 1 ? ' disabled' : '') + '>→</button></div></article>';
         }).join('') +
@@ -663,6 +677,9 @@ textarea{resize:vertical;min-height:84px}
       openStep(null, id);
     } else if (act === 'edit-goal') {
       openGoal(goalOf(id));
+    } else if (act === 'copy-note') {
+      var kc = cards.find(function (x) { return x.id === id; });
+      if (kc && kc.note) copyText(kc.note, b);
     } else if (act === 'edit-card') {
       openCard(cards.find(function (x) { return x.id === id; }));
     } else if (act === 'edit-entry') {
@@ -907,7 +924,63 @@ textarea{resize:vertical;min-height:84px}
       var base = Date.now(), jobs = [];
       LIST.forEach(function (p, i) {
         if (have[p[1]]) return;
-        jobs.push(d.collection('cards').add({ title: 'Post: ' + p[0], note: 'Pronto no Canva. Falta publicar.', col: 'afazer', link: p[1], order: base + i }));
+        jobs.push(d.collection('cards').add({ title: 'Post: ' + p[0], note: LEGENDAS[p[0]] || 'Pronto no Canva. Falta publicar.', col: 'afazer', link: p[1], order: base + i }));
+      });
+      Promise.all(jobs).then(function () { try { localStorage.setItem(FLAG, '1'); } catch (e) {} }, function () {});
+    });
+  }
+  /* legendas sugeridas, por título do post */
+  var LEGENDAS = {
+ "4 frameworks de priorização além do RICE": "Se a sua priorização vive só de RICE, ICE e MoSCoW, esse carrossel é pra você. 👀\n\nTrouxe mais 4 frameworks, cada um pra uma coisa: Eisenhower pras tarefas, Matriz de Decisão Ponderada pras iniciativas, Opportunity Score pros problemas do cliente e Risco × Recompensa pras apostas incertas.\n\nLembrete: priorizar é escolher qual problema resolver primeiro, não ordenar features.\n\nQual desses você ainda não usou? Me conta nos comentários e salva pra próxima planning 📌\n\n#productmanagement #priorizacao #produto #productmanager",
+ "Evals de IA viraram trabalho do PM": "Se o seu produto tem IA, alguém precisa definir o que é uma resposta \"boa\". E esse alguém é o PM. 🤖\n\nNo carrossel: o que é eval, o que é trace, por que uma demo bonita não prova nada e como começar pequeno: ler 10 conversas reais, escrever o padrão, dar nota a 20 exemplos e definir uma meta. Dá pra fazer numa planilha.\n\nNa sua IA, o \"bom\" está escrito em algum lugar? Conta aqui e salva pra montar seu primeiro eval 📌\n\nInspirado no texto de Maryam Aidini (Product Unfold).\n\n#evals #IAgenerativa #productmanagement #PMdeIA",
+ "10 agentes de IA para gestão de projetos": "Status report, ata de reunião, alerta de risco, controle de contrato… quanto do seu dia vai em trabalho mecânico? ⏳\n\nSeparei 10 agentes de IA que tiram esse peso da gestão de projetos, com um exemplo prático de cada: do status semanal montado a partir do Jira ao briefing de 1 página pro comitê.\n\nA IA organiza e antecipa. A decisão continua sua.\n\nQual você colocaria pra rodar primeiro? Comenta e salva pra montar o seu 📌\n\n#gestaodeprojetos #agentesdeIA #PMO #projectmanagement",
+ "5 perguntas que todo contexto precisa responder": "Seu time trava toda vez que você sai da sala? Provavelmente não é falta de autonomia. É falta de contexto. 🧭\n\n\"O card tá no Jira\" e \"qualquer dúvida, me chama\" não são contexto. Contexto responde 5 perguntas: por quê, o que é sucesso, quais os limites, como decidir e quando me chamar. As duas últimas quase ninguém responde, e são elas que tiram você do gargalo.\n\nQual dessas mais falta no seu time? Me conta e salva pro próximo handoff 📌\n\n#delegacao #lideranca #productmanagement #gestaodetimes",
+ "6 prompts de IA para PMs": "6 prompts pro trabalho de produto, prontos pra copiar e colar. 🧠\n\nSíntese de discovery, PRD, user stories, benchmark, priorização com RICE e comunicação de decisões. Todos seguem a mesma fórmula: contexto + evidências + critério de avaliação.\n\nPrompt bom não é o mais longo. É o que diz o que analisar, com base em quê e como julgar o resultado.\n\nSalva pra usar na próxima sprint 🔖 e manda pro PM que vive brigando com a IA.\n\n#promptsIA #productmanagement #PM #IAnotrabalho",
+ "Oceano Azul da senioridade em Produto": "Senioridade em Produto não é fazer mais. É fazer o time decidir e entregar melhor sem depender de você. 🌊\n\nNo carrossel, 4 viradas entre o oceano vermelho e o azul: como você trata o problema, como prioriza, quando entra na conversa e como escala a execução.\n\nEm qual oceano você está nadando hoje? Conta nos comentários e salva pra revisar depois 📌\n\n#senioridade #carreiraemproduto #productmanager #lideranca",
+ "PMO Polícia x PMO Motor": "PMO não existe pra cobrar status. Existe pra destravar decisão. 🚦\n\nComparei o PMO polícia e o PMO motor em 7 situações do dia a dia: status, cronograma, valor, governança, atraso, apoio ao GP e resultado. Um vigia o rito. O outro protege a entrega.\n\nQual dos dois existe aí? Salva e mostra pro seu PMO 😉\n\n#PMO #gestaodeprojetos #governanca #projectmanagement",
+ "PM em T": "PM precisa ser generalista ou especialista? Spoiler: os dois, só que em eixos diferentes. 🔠\n\nEspecialista no produto, no cliente e no problema (a barra vertical do T). Generalista em tecnologia, UX, marketing, finanças e operações (a barra horizontal): o bastante pra fazer a pergunta certa pra cada especialista.\n\nQual barra do seu T está mais curta hoje? Comenta \"vertical\" ou \"horizontal\" e salva pro seu próximo PDI 📌\n\n#productmanager #carreiraemproduto #PMemT #desenvolvimentoprofissional",
+ "Priorização": "RICE, ICE, WSJF, Valor × Esforço, MoSCoW, Kano e Buy a Feature: 7 métodos de priorização e quando cada um funciona de verdade. ⚖️\n\nMas antes de qualquer método vem o objetivo. Sem OKR, meta ou problema claro, nenhum framework salva. Ele só organiza o chute.\n\nNo último slide tem uma colinha de qual usar em cada situação.\n\nQual você usa no seu time? Comenta e salva pra próxima planning 📌\n\n#priorizacao #productmanagement #frameworks #produto",
+ "SAFe x Scrum": "SAFe ou Scrum? Um faz o time ser ágil. O outro leva essa agilidade pra empresa inteira. 🔄\n\nNo carrossel: tamanho, alcance, papéis, cadência e governança lado a lado, e um guia rápido de quando ir de um ou de outro.\n\nE na sua empresa, é Scrum, SAFe ou \"Scrum só no nome\"? Conta nos comentários e salva pra consultar depois 📌\n\n#SAFe #scrum #agilidade #metodologiasageis",
+ "Estratégia de produto em 1 semana": "Sua squad não tem estratégia? Não precisa esperar a empresa entregar uma pronta. 🗺️\n\nEstratégia responde só 3 perguntas: qual problema estamos resolvendo, qual é a nossa aposta e qual é o plano. No carrossel tem um plano de 5 dias pra chegar lá e um exemplo de roadmap one-page.\n\nEstratégia não é slide bonito. É escolher o problema, a aposta e o próximo passo.\n\nComo você constrói visão de produto aí? Me conta e salva pra sua próxima semana 📌\n\n#estrategiadeproduto #roadmap #productmanagement #productstrategy",
+ "Como apresentar resultados ao C-Level": "30 slides de dados e nenhuma decisão. Quem nunca? 😅\n\nO C-Level não quer saber tudo. Quer saber o que precisa decidir. No carrossel: as 4 perguntas que a liderança faz, a ordem certa da conversa (resultado → driver → risco → ação), o gráfico certo pra cada pergunta e um checklist pra antes de entrar na sala.\n\nQual erro você mais vê em apresentação executiva? Comenta e salva pra próxima reunião 📌\n\n#storytellingcomdados #apresentacaoexecutiva #productmanager #lideranca",
+ "Discovery de Produto": "Primeiro o problema. Depois a solução. 🔍\n\nDiscovery em 5 etapas: mapear o problema, investigar se a dor é real, testar se as pessoas querem, escolher o que construir primeiro e entregar pequeno pra medir e ajustar.\n\nO resultado: menos achismo, mais evidência e mais valor pra quem usa.\n\nQual etapa o seu time costuma pular? Conta aqui e salva pra consultar depois 📌\n\n#productdiscovery #discovery #productmanagement #produto",
+ "Transição para Produto": "Quer migrar pra Produto e não sabe por onde começar? Separei 15 plataformas por etapa: aprender a base, organizar a rotina, praticar como um time de Produto e aparecer pro mercado. 🚀\n\nMas atenção: ferramenta não é portfólio. Escolha uma por etapa e use num case real. Recrutador quer ver como você pensa, não quantos apps você conhece.\n\nQual dessas já está na sua rotina? Comenta e salva pra montar seu plano de transição 📌\n\n#transicaodecarreira #carreiraemproduto #productmanager #PM",
+ "Fluxograma ou BPMN": "Fluxograma ou BPMN? Os dois desenham processos, mas respondem perguntas diferentes. 🧩\n\nO fluxograma mostra o caminho: ótimo pra alinhar rápido e explicar a rotina. O BPMN mostra quem faz o quê, com qual sistema e onde trava: ideal pra redesenhar processo, preparar automação e achar a causa dos atrasos.\n\nNo seu time, vocês mapeiam processo de qual jeito? Conta e salva pra consultar depois 📌\n\n#BPMN #processos #analisedenegocios #productmanagement",
+ "OKR x KPI": "OKR ou KPI? Um define aonde você quer chegar. O outro mostra se você está no caminho. 🎯\n\nNo carrossel: o que é cada um, pra que serve, horizonte, boas práticas e exemplos práticos dos dois.\n\nResumindo: OKR é a direção. KPI é o painel do carro.\n\nSeu time usa os dois? Conta nos comentários e salva pra consultar depois 📌\n\n#OKR #KPI #metricas #productmanagement",
+ "Antes e depois da IA no trabalho do PM": "A IA não tirou trabalho do PM. Mudou onde ele está. ⏱️\n\nNo exemplo do carrossel, a mesma feature cai de 18h pra 14h, mas o tempo de revisar e validar com usuário sobe. Gerar ficou barato. Julgamento de produto ficou caro.\n\nTem também as 3 armadilhas do PM com IA e um checklist pra antes de mandar qualquer coisa que a IA gerou.\n\nOnde a IA mais mudou o seu dia? Comenta e salva pra revisar antes do próximo PRD 📌\n\n#IAnotrabalho #productmanager #IAgenerativa #produto",
+ "Ter dados não é conhecer o cliente (Discovery)": "Ter muitos dados não é o mesmo que conhecer o seu cliente. 📊\n\nDados mostram o que acontece. Contexto explica por quê. Escuta revela como a pessoa vive o problema. No carrossel, 4 perguntas pra conhecer o cliente de verdade e a armadilha mais comum em cada uma.\n\nE lembre: o cliente muda. Discovery é contínuo.\n\nQual dessas perguntas o seu time responde com mais achismo? Comenta e salva pro próximo discovery 📌\n\n#productdiscovery #cliente #dados #productmanagement",
+ "Processo antes de automatizar com agentes de IA": "Automatizar um processo ruim só faz o erro andar mais rápido. ⚙️\n\nAntes de colocar um agente de IA pra rodar: entenda o fluxo, elimine desperdícios, simplifique, defina limites, padronize e só aí automatize. No carrossel também mostro onde o agente faz sozinho, onde ele sugere e uma pessoa aprova, e onde só pessoas decidem.\n\nQual processo do seu time você automatizaria primeiro? Comenta e salva pro próximo projeto 📌\n\n#agentesdeIA #automacao #processos #IAnotrabalho",
+ "10 termos de IA para PMs": "LLM, RAG, embeddings, MCP… você entende tudo isso quando aparece na reunião? 🤔\n\nJuntei 10 termos de IA que todo PM precisa dominar, sem jargão, com um exemplo de onde cada um aparece no dia a dia de Produto.\n\nQual desses termos você mais escuta no trabalho? Comenta aqui e salva pra consultar quando ele aparecer naquela reunião 📌\n\n#IAparaPMs #inteligenciaartificial #productmanagement #glossario",
+ "IA como segundo cérebro de Produto": "Contexto é o novo prompt. 🧠\n\nSem contexto, a IA chuta. Com contexto, ela pensa junto com você. No carrossel: o checklist do que dar pra IA antes de pedir qualquer coisa, quais fontes conectar (Jira, Confluence, Drive, Notion) e o que ela faz por você.\n\nPense nela como um estagiário brilhante: rápido e curioso, mas quem valida e decide é você.\n\nQual ferramenta você já conectou à sua IA? Comenta e salva pra montar seu checklist 📌\n\n#IAnotrabalho #segundocerebro #productmanagement #contexto",
+ "O papel do PM está mudando": "O papel do PM está mudando: de intermediário de ideias a construtor de ideias. 🛠️\n\nAntes: ideia, PRD, telas, código e validação tarde demais. Agora: pesquisa com IA, protótipo em minutos, teste com usuário cedo e uma ideia já validada chegando na engenharia.\n\nO que não muda: empatia, problema certo, priorização e julgamento. E protótipo bonito não é validação.\n\nVocê já é PM construtor ou ainda intermediário? Comenta aqui 👇\n\n#productmanager #IAnotrabalho #prototipagem #futurodotrabalho",
+ "Meme: MVP": "O MVP que a gente combinou vs. o MVP depois da reunião com 9 stakeholders. 🫠\n\nMVP é pra aprender, não pra agradar todo mundo.\n\nMarca aquele stakeholder do \"só mais uma coisinha\" 😂\n\n#MVP #productmanagement #memedeproduto #vidadePM",
+ "Product Management": "Parece a mesma coisa. Não é. 👯\n\n4 pares que confundem até time experiente: roadmap × cronograma, QA × UAT, discovery × delivery e desenvolvimento concluído × projeto entregue. E tem um terceiro degrau que muita gente esquece: gerar resultado.\n\nEntregue sem ninguém usando não é resultado. O trabalho do PM só termina quando a métrica se mexe.\n\nQual outro par você vê o time confundir? Comenta e manda no grupo do squad 📌\n\n#productmanagement #roadmap #discovery #produto",
+ "Plugin de Product Management do Claude": "Dica pra PMs: o Claude tem um plugin de Product Management, oficial e gratuito. 💡\n\nNo carrossel: o que ele é, 6 comandos que aceleram o dia a dia (/write-spec, /roadmap-update, /stakeholder-update, /synthesize-research, /competitive-brief e /metrics-review), como instalar em 4 passos e minhas dicas pra tirar o melhor dele.\n\nEle rascunha, você decide.\n\nQual comando você testaria primeiro? Comenta e salva pra testar na próxima sprint 📌\n\n#Claude #IAparaPMs #productmanagement #ferramentasdeIA",
+ "Tipos de Product Owner": "Que tipo de PO você é? 🧩\n\nEstratégico, Tático, Colaborativo, Técnico ou Adaptativo: 5 perfis com o mesmo objetivo, gerar valor. Cada um tem a sua pergunta-chave e um lado B quando o ponto forte passa da conta.\n\nSeu perfil dominante é o seu ponto de partida, não o seu limite.\n\nComenta o número do seu perfil e marca aquele PO que é o 01 até no almoço 😂\n\n#productowner #PO #agilidade #carreiraemproduto",
+ "Aprendizagem com Claude": "Como aprender qualquer coisa com o Claude, em 6 prompts. 📚\n\nPlano de 20 horas, resumo de uma página, escada de 5 níveis, teste com perguntas, curadoria de recursos e loop de Feynman. No fim, dicas de quem está do outro lado da tela: discorde, peça fontes e tente primeiro antes de perguntar.\n\nQual desses prompts você vai testar primeiro? Comenta e salva pro próximo tema que quiser dominar 📌\n\n#aprendizagem #Claude #promptsIA #desenvolvimentoprofissional",
+ "Gestão de projetos": "Cascata, Ágil, Scrum, Lean/Kanban, Híbrida ou PMO: 6 jeitos de gerir um projeto e como escolher o certo pro seu contexto. 🗂️\n\nEscopo fechado e regulado? Requisito muda toda hora? Muitos projetos e pouca gente? Cada cenário pede um caminho.\n\nO método muda. O básico bem feito (planejamento, comunicação, stakeholders e decisão), não.\n\nQual desses é o dia a dia do seu time? Conta e salva pra próxima vez que perguntarem \"qual metodologia a gente usa?\" 📌\n\n#gestaodeprojetos #metodologiasageis #PMO #projectmanagement",
+ "Scrum Master": "Scrum Master, esses 3 prompts são pra você. 🤝\n\nPreparar a retrospectiva, analisar impedimentos e estruturar a Sprint Planning. A IA cuida da operação pra você cuidar do time: facilitar, liderar e desenvolver pessoas.\n\nDica: nunca cole dados sensíveis da empresa numa IA pública. Anonimize antes.\n\nQual você vai testar primeiro? Comenta o número e salva pra próxima Sprint 📌\n\n#scrummaster #scrum #promptsIA #agilidade",
+ "6 IAs para PMs": "Você ainda usa só o ChatGPT? 👀\n\nO erro não é usar IA. É usar uma só pra tudo. Separei 6 IAs que todo PM deveria testar, cada uma numa etapa: Claude pra pensar, Perplexity pra pesquisar, Maze pra entender usuários, Miro pra visualizar, Notion pra organizar e Gamma pra comunicar.\n\nO melhor PM não usa mais IA. Usa a IA certa em cada etapa.\n\nQual dessas você já usa? Conta e salva pra testar depois 📌\n\n#ferramentasdeIA #IAparaPMs #productmanagement #produtividade",
+ "Program Manager": "Program Manager: o papel que pouca gente entende. 🔗\n\nEle não gerencia um projeto. Ele faz vários projetos andarem na mesma direção. No carrossel: onde ele fica entre Product e Project, o que faz, os sinais de que ele está faltando e um exemplo com o lançamento de um produto de crédito.\n\nProject entrega. Program conecta. Product direciona.\n\nNa sua empresa, alguém faz esse papel, mesmo sem o cargo? Comenta e salva 📌\n\n#programmanagement #gestaodeprojetos #productmanagement #PMO",
+ "Scrum de fachada": "Isso não é Scrum. É Scrum de fachada. 🚩\n\n5 sinais de que o framework virou desculpa pra sobrecarga: planning que é só leitura de backlog, velocity como meta, daily de 30 minutos com cara de cobrança, retro sem mudança e backlog que cresce mais rápido do que o time entrega.\n\nO problema não é o Scrum. É a gestão que não consegue dizer \"agora não cabe\".\n\nQual desses sinais você já viu de perto? Conta nos comentários 👇\n\n#scrum #agilidade #gestaodetimes #productowner",
+ "Resumo de produto": "5 perguntas que guiam um produto. 🧭\n\nOKR: aonde queremos chegar? PM: por que isso importa e pra quem? PO: o que entra primeiro? PMO: como tudo anda junto e no ritmo? KPI: está funcionando?\n\n2 papéis, 1 área de governança e 2 ferramentas de medida, cada um respondendo a sua parte.\n\nQual dessas perguntas mais falta no seu time? Comenta e salva pra consultar depois 📌\n\n#productmanagement #OKR #KPI #PMO",
+ "PO, PM e Product Designer": "PO, PM ou Product Designer? Três papéis, um objetivo: gerar valor. 🎯\n\nO PM define a direção. O PO organiza a prioridade. O Designer desenha a experiência. No carrossel: o foco e a pergunta-chave de cada um, e como eles se complementam.\n\nProduto forte = estratégia + priorização + experiência.\n\nQual desses papéis existe no seu time? Conta nos comentários e salva pra consultar depois 📌\n\n#productowner #productmanager #productdesign #timesdeproduto",
+ "Scrum e Kanban nos Requisitos": "Requisito não nasce pronto. 📝\n\n6 jeitos de Scrum e Kanban trazerem mais clareza pra análise de requisitos: ritmo pra evoluir, fluxo visível, refinamento contínuo, comunicação sem telefone sem fio, priorização pelo que gera valor e clareza do começo ao fim.\n\nMas framework apoia o processo. Entendimento e conversa continuam essenciais.\n\nAgilidade não é só velocidade. É valor com menos retrabalho. Como é aí? Conta nos comentários 👇\n\n#analisederequisitos #scrum #kanban #analistadenegocios",
+ "Papéis no Time Ágil": "Quem faz o quê no time ágil? 👥\n\nO Product Manager cuida do porquê e do quê. O Analista de Negócios traduz negócio em requisito claro. O Líder Técnico cuida de como construir. O Scrum Master mantém o fluxo rodando.\n\n4 papéis, um fluxo só.\n\nQual desses papéis falta no seu time? Conta nos comentários e salva pra alinhar com o time 📌\n\n#timeagil #agilidade #productmanagement #scrum",
+ "PMO x Project x Product Manager": "PMO, Project ou Product Manager? A diferença na prática. 🧐\n\nO PMO olha o todo e dá governança ao portfólio. O Project Manager foca no como e no quando. O Product Manager foca no o quê e no porquê.\n\nUm não substitui o outro.\n\nNa sua empresa, esses papéis são claros? Conta nos comentários e salva pra alinhar com o seu time 📌\n\n#PMO #projectmanager #productmanager #gestaodeprojetos",
+ "Discovery com 5W2H": "Antes de começar um discovery, responda 7 perguntas. ✍️\n\nO bom e velho 5W2H aplicado a Produto: o que você quer descobrir, por quê, com quem, onde o problema aparece, quando precisa da resposta, como investigar e quanto esforço isso vale.\n\nSe nada muda com a resposta, talvez não seja a hora.\n\nQual dessas perguntas você costuma pular? Comenta e salva pro seu próximo discovery 📌\n\n#5W2H #productdiscovery #productmanagement #produto"
+};
+  function addLegendas(d) {
+    var FLAG = 'plano-legendas-1', byLink = {};
+    try { if (localStorage.getItem(FLAG)) return; } catch (e) { return; }
+    POSTS_CANVA.concat(POSTS_CANVA_2).forEach(function (p) { if (LEGENDAS[p[0]]) byLink[p[1]] = LEGENDAS[p[0]]; });
+    var once = false;
+    d.collection('cards').onSnapshot(function (snap) {
+      if (once) return; once = true;
+      var jobs = [];
+      rows(snap).forEach(function (k) {
+        var leg = k.link && byLink[k.link];
+        if (leg && (!k.note || k.note === 'Pronto no Canva. Falta publicar.')) jobs.push(d.doc('cards/' + k.id).update({ note: leg }));
       });
       Promise.all(jobs).then(function () { try { localStorage.setItem(FLAG, '1'); } catch (e) {} }, function () {});
     });
@@ -915,6 +988,7 @@ textarea{resize:vertical;min-height:84px}
   var local = localDb();
   seedPosts(local, 'plano-seed-canva-1', POSTS_CANVA);
   seedPosts(local, 'plano-seed-canva-2', POSTS_CANVA_2);
+  addLegendas(local);
   start(local);
   lastBackup();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});

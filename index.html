@@ -985,11 +985,27 @@ textarea{resize:vertical;min-height:84px}
       Promise.all(jobs).then(function () { try { localStorage.setItem(FLAG, '1'); } catch (e) {} }, function () {});
     });
   }
+  /* posts já publicados no Instagram (lista em publicados.json, atualizada a cada post): o card vai para Feito */
+  var syncing = false;
+  function syncPublicados() {
+    if (syncing || !db || !got.c || !window.fetch) return;
+    syncing = true;
+    fetch('publicados.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var feitos = {}, jobs = [];
+      ((j && j.titulos) || []).forEach(function (t) { feitos['Post: ' + t] = 1; });
+      cards.forEach(function (k) {
+        if (feitos[k.title] && k.col !== 'feito') jobs.push(db.doc('cards/' + k.id).update({ col: 'feito', order: Date.now() }));
+      });
+      return Promise.all(jobs);
+    }).catch(function () {}).then(function () { syncing = false; });
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') syncPublicados(); });
   var local = localDb();
   seedPosts(local, 'plano-seed-canva-1', POSTS_CANVA);
   seedPosts(local, 'plano-seed-canva-2', POSTS_CANVA_2);
   addLegendas(local);
   start(local);
+  setTimeout(syncPublicados, 1500);
   lastBackup();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});

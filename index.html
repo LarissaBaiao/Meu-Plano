@@ -915,6 +915,25 @@ textarea{resize:vertical;min-height:84px}
     ['PMO x Project x Product Manager', 'DAHaXB8pPFE'],
     ['Discovery com 5W2H', 'DAHaWNPzwDQ']
   ].map(function (p) { return [p[0], 'https://www.canva.com/design/' + p[1] + '/edit']; });
+  /* posts novos: cada um entra uma vez só (marca por link), dá pra ir acrescentando aqui */
+  var POSTS_NOVOS = [
+    ['9 termos de IA da era dos agentes', 'https://www.canva.com/d/IPkEl59DcT0FcBt']
+  ];
+  function seedNovos(d) {
+    var once = false;
+    d.collection('cards').onSnapshot(function (snap) {
+      if (once) return; once = true;
+      var have = {}, base = Date.now();
+      rows(snap).forEach(function (k) { if (k.link) have[k.link] = 1; });
+      POSTS_NOVOS.forEach(function (p, i) {
+        var key = 'plano-post:' + p[1];
+        try { if (localStorage.getItem(key)) return; } catch (e) { return; }
+        var done = function () { try { localStorage.setItem(key, '1'); } catch (e) {} };
+        if (have[p[1]]) { done(); return; }
+        d.collection('cards').add({ title: 'Post: ' + p[0], note: LEGENDAS[p[0]] || 'Pronto no Canva. Falta publicar.', col: 'afazer', link: p[1], order: base + i }).then(done, function () {});
+      });
+    });
+  }
   function seedPosts(d, FLAG, LIST) {
     try { if (localStorage.getItem(FLAG)) return; } catch (e) { return; }
     var have = {};
@@ -968,7 +987,8 @@ textarea{resize:vertical;min-height:84px}
  "Scrum e Kanban nos Requisitos": "Requisito não nasce pronto. 📝\n\n6 jeitos de Scrum e Kanban trazerem mais clareza pra análise de requisitos: ritmo pra evoluir, fluxo visível, refinamento contínuo, comunicação sem telefone sem fio, priorização pelo que gera valor e clareza do começo ao fim.\n\nMas framework apoia o processo. Entendimento e conversa continuam essenciais.\n\nAgilidade não é só velocidade. É valor com menos retrabalho. Como é aí? Conta nos comentários 👇\n\n#analisederequisitos #scrum #kanban #analistadenegocios",
  "Papéis no Time Ágil": "Quem faz o quê no time ágil? 👥\n\nO Product Manager cuida do porquê e do quê. O Analista de Negócios traduz negócio em requisito claro. O Líder Técnico cuida de como construir. O Scrum Master mantém o fluxo rodando.\n\n4 papéis, um fluxo só.\n\nQual desses papéis falta no seu time? Conta nos comentários e salva pra alinhar com o time 📌\n\n#timeagil #agilidade #productmanagement #scrum",
  "PMO x Project x Product Manager": "PMO, Project ou Product Manager? A diferença na prática. 🧐\n\nO PMO olha o todo e dá governança ao portfólio. O Project Manager foca no como e no quando. O Product Manager foca no o quê e no porquê.\n\nUm não substitui o outro.\n\nNa sua empresa, esses papéis são claros? Conta nos comentários e salva pra alinhar com o seu time 📌\n\n#PMO #projectmanager #productmanager #gestaodeprojetos",
- "Discovery com 5W2H": "Antes de começar um discovery, responda 7 perguntas. ✍️\n\nO bom e velho 5W2H aplicado a Produto: o que você quer descobrir, por quê, com quem, onde o problema aparece, quando precisa da resposta, como investigar e quanto esforço isso vale.\n\nSe nada muda com a resposta, talvez não seja a hora.\n\nQual dessas perguntas você costuma pular? Comenta e salva pro seu próximo discovery 📌\n\n#5W2H #productdiscovery #productmanagement #produto"
+ "Discovery com 5W2H": "Antes de começar um discovery, responda 7 perguntas. ✍️\n\nO bom e velho 5W2H aplicado a Produto: o que você quer descobrir, por quê, com quem, onde o problema aparece, quando precisa da resposta, como investigar e quanto esforço isso vale.\n\nSe nada muda com a resposta, talvez não seja a hora.\n\nQual dessas perguntas você costuma pular? Comenta e salva pro seu próximo discovery 📌\n\n#5W2H #productdiscovery #productmanagement #produto",
+ "9 termos de IA da era dos agentes": "Você já sabe o que é LLM e prompt. Mas e harness, A2A, skill e human-in-the-loop? 🤖\n\nA IA saiu do chat e começou a executar tarefas. Junto com os agentes veio um vocabulário novo, e ele já está nas reuniões de Produto.\n\nNo carrossel, 9 termos sem jargão e com exemplo prático: alucinação, API, skill, harness, A2A, human-in-the-loop, engenharia de contexto, guardrails e AGI.\n\nQual desses você ainda não tinha ouvido? Conta nos comentários e salva pra consultar quando o termo aparecer 📌\n\nInspirado no post de Marcos Bettoni.\n\n#inteligenciaartificial #agentesdeIA #productmanagement #IAnotrabalho"
 };
   function addLegendas(d) {
     var FLAG = 'plano-legendas-1', byLink = {};
@@ -1004,6 +1024,7 @@ textarea{resize:vertical;min-height:84px}
   seedPosts(local, 'plano-seed-canva-1', POSTS_CANVA);
   seedPosts(local, 'plano-seed-canva-2', POSTS_CANVA_2);
   addLegendas(local);
+  seedNovos(local);
   start(local);
   setTimeout(syncPublicados, 1500);
   lastBackup();

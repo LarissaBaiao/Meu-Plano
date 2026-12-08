@@ -931,7 +931,17 @@ textarea{resize:vertical;min-height:84px}
     ['De PM a AI PM em 12 passos', 'https://www.canva.com/d/FZFq016WaFuEsuv'],
     ['Estratégia em 1 hora. Depois, itere.', 'https://www.canva.com/d/rUqutqHNp96yyLO'],
     ['Context engineering: agente com evidência', 'https://www.canva.com/d/Vcta0bTEHI7FzK2'],
-    ['Seu primeiro eval de IA em 5 passos', 'https://www.canva.com/d/Ry0_BwIerCn7Z1g']
+    ['Seu primeiro eval de IA em 5 passos', 'https://www.canva.com/d/Ry0_BwIerCn7Z1g'],
+  /* série das 8 hard skills do PM de IA */
+    ['8 hard skills novas do PM de IA', 'https://www.canva.com/design/DAHdIjV_u1U/edit'],
+    ['Prototipagem com IA: PRD ou protótipo?', 'https://www.canva.com/design/DAHdIrs5Csw/edit'],
+    ['Prompt, RAG ou fine-tuning?', 'https://www.canva.com/design/DAHdIxRYvtQ/edit'],
+    ['MCP e tool use', 'https://www.canva.com/design/DAHdI6H9sEM/edit'],
+    ['Brief de agente de IA', 'https://www.canva.com/design/DAHdI4jHgzk/edit'],
+    ['PRD de IA é outro bicho', 'https://www.canva.com/design/DAHdI9zFwuw/edit'],
+    ['Economia de IA: custo x erro', 'https://www.canva.com/design/DAHdI2kF1JA/edit'],
+    ['Observabilidade de IA: a IA errou, e agora?', 'https://www.canva.com/design/DAHdI-DqHOY/edit'],
+    ['Curadoria de dados é trabalho de PM', 'https://www.canva.com/design/DAHdI_wHyVg/edit']
   ];
   function seedNovos(d) {
     var once = false;
@@ -959,6 +969,89 @@ textarea{resize:vertical;min-height:84px}
         if (have[p[1]]) return;
         jobs.push(d.collection('cards').add({ title: 'Post: ' + p[0], note: LEGENDAS[p[0]] || 'Pronto no Canva. Falta publicar.', col: 'afazer', link: p[1], order: base + i }));
       });
+      Promise.all(jobs).then(function () { try { localStorage.setItem(FLAG, '1'); } catch (e) {} }, function () {});
+    });
+  }
+  /* FILA: ordem de publicação dos posts (a rotina das 18h30 publica o 1º desta lista que ainda não está em publicados.json) */
+  var FILA = [
+    "8 hard skills novas do PM de IA",
+    "5 perguntas que todo contexto precisa responder",
+    "Prototipagem com IA: PRD ou protótipo?",
+    "Oceano Azul da senioridade em Produto",
+    "Prompt, RAG ou fine-tuning?",
+    "PMO Polícia x PMO Motor",
+    "MCP e tool use",
+    "PM em T",
+    "Brief de agente de IA",
+    "Priorização",
+    "PRD de IA é outro bicho",
+    "SAFe x Scrum",
+    "Economia de IA: custo x erro",
+    "Estratégia de produto em 1 semana",
+    "Observabilidade de IA: a IA errou, e agora?",
+    "Como apresentar resultados ao C-Level",
+    "Curadoria de dados é trabalho de PM",
+    "Discovery de Produto",
+    "Evals de IA viraram trabalho do PM",
+    "6 prompts de IA para PMs",
+    "Transição para Produto",
+    "Fluxograma ou BPMN",
+    "OKR x KPI",
+    "Antes e depois da IA no trabalho do PM",
+    "Ter dados não é conhecer o cliente (Discovery)",
+    "Processo antes de automatizar com agentes de IA",
+    "10 termos de IA para PMs",
+    "IA como segundo cérebro de Produto",
+    "O papel do PM está mudando",
+    "Meme: MVP",
+    "Product Management",
+    "Plugin de Product Management do Claude",
+    "Tipos de Product Owner",
+    "Aprendizagem com Claude",
+    "Gestão de projetos",
+    "Scrum Master",
+    "6 IAs para PMs",
+    "Program Manager",
+    "Scrum de fachada",
+    "Resumo de produto",
+    "PO, PM e Product Designer",
+    "Scrum e Kanban nos Requisitos",
+    "Papéis no Time Ágil",
+    "PMO x Project x Product Manager",
+    "Discovery com 5W2H",
+    "9 termos de IA da era dos agentes",
+    "Anatomia de um agente de IA",
+    "Níveis de PM: PM, Senior e Head of Product",
+    "4 tipos de roadmap",
+    "A agenda do PM top: 2019 x 2026",
+    "O organograma da era da IA",
+    "9 red flags em gestão de produto",
+    "O mapa das skills de Produto",
+    "Modelo ou harness?",
+    "6 papéis, 6 perguntas: PMO, GP, Analista, BA, PM e PO",
+    "Qual linha pegar? Waterfall, PRINCE2, Scrum ou Kanban",
+    "De PM a AI PM em 12 passos",
+    "Estratégia em 1 hora. Depois, itere.",
+    "Seu primeiro eval de IA em 5 passos"
+  ];
+  /* uma vez por aparelho: põe os cards de post de "A fazer" na ordem da FILA (usa as mesmas posições, só troca quem fica em cada uma) */
+  function ordenaFila(d) {
+    var FLAG = 'plano-fila-1', feito = false, novos = POSTS_NOVOS.slice(-9);
+    try { if (localStorage.getItem(FLAG)) return; } catch (e) { return; }
+    d.collection('cards').onSnapshot(function (snap) {
+      if (feito) return;
+      var ks = rows(snap), links = {};
+      ks.forEach(function (k) { if (k.link) links[k.link] = 1; });
+      if (novos.some(function (p) { return !links[p[1]]; })) return;
+      feito = true;
+      var idx = {};
+      FILA.forEach(function (t, i) { idx['Post: ' + t] = i; });
+      var posts = ks.filter(function (k) { return k.col === 'afazer' && /^Post: /.test(k.title || ''); });
+      var slots = posts.map(function (k) { return k.order || 0; }).sort(function (a, b) { return a - b; });
+      var pos = function (k) { return k.title in idx ? idx[k.title] : 1e6; };
+      posts.sort(function (a, b) { return pos(a) - pos(b) || (a.order || 0) - (b.order || 0); });
+      var jobs = [];
+      posts.forEach(function (k, i) { if ((k.order || 0) !== slots[i]) jobs.push(d.doc('cards/' + k.id).update({ order: slots[i] })); });
       Promise.all(jobs).then(function () { try { localStorage.setItem(FLAG, '1'); } catch (e) {} }, function () {});
     });
   }
@@ -1016,7 +1109,16 @@ textarea{resize:vertical;min-height:84px}
  "6 papéis, 6 perguntas: PMO, GP, Analista, BA, PM e PO": "PMO, GP, Analista, BA, PM e PO. Todo mundo confunde, e cada empresa chama de um jeito. 🧩\n\nO que muda de verdade é a pergunta que cada papel responde:\nPMO: os investimentos seguem a estratégia?\nGP: como conduzir prazo, escopo e riscos?\nAnalista: o que os indicadores mostram?\nBA: qual necessidade do negócio precisa ser traduzida?\nPM: qual direção o produto deve seguir?\nPO: o que o time faz agora?\n\nCargo varia. Responsabilidade precisa ser clara.\n\nComo é no seu time? Conta nos comentários e salva pra alinhar papéis 📌\n\nInspirado no post de Matheus Júnio Alvarenga.\n\n#productmanagement #gestaodeprojetos #PMO #productowner",
  "Qual linha pegar? Waterfall, PRINCE2, Scrum ou Kanban": "Waterfall, PRINCE2, Scrum ou Kanban? Antes de escolher a linha, descubra onde está a incerteza do projeto. 🚇\n\nEscopo claro e mudança cara? Waterfall.\nMuitas áreas e marcos formais? PRINCE2.\nProduto que muda com o aprendizado? Scrum.\nDemanda contínua e fila travada? Kanban.\n\nNo carrossel também tem os sinais de método errado pro contexto, como medir cada um e um exemplo híbrido de lançamento de crédito.\n\nPrimeiro a incerteza. Depois o método. Sempre o resultado.\n\nQual método seu time usa hoje? Conta nos comentários e salva pra consultar depois 📌\n\nInspirado no post de Antonio Carlos Costa.\n\n#gestaodeprojetos #agilidade #scrum #kanban",
  "De PM a AI PM em 12 passos": "De PM a AI PM: 12 passos em 3 níveis pra estudar IA sem se perder em curso. 🤖\n\nBásico: entender como a IA pensa e onde ela cabe.\nIntermediário: construir com dados, integrações e evals.\nAvançado: liderar com agentes, PRD de IA, automação e a vaga.\n\nCada nível termina com uma tarefa prática, porque curso sozinho não vira experiência. Em vaga de AI PM, perguntam o que você construiu, não o que assistiu.\n\nEm qual dos 12 passos você está hoje? Me conta o número nos comentários e salva pra estudar no seu ritmo 📌\n\nInspirado no roadmap de Akhil Yash Tiwari (Product Space).\n\n#AIPM #inteligenciaartificial #productmanagement #carreiraemproduto",
- "Estratégia em 1 hora. Depois, itere.": "Estratégia em 1 hora. Depois, meses de iteração. ⏱️\n\n5 blocos de 10 minutos pra sair do zero:\n1. Visão em uma frase\n2. Quem é o público e qual dor mais cara ele tem\n3. 3 pilares que sustentam a visão\n4. Cadeia de impacto: da feature ao caixa\n5. Roadmap por pilar, com 2 ou 3 iniciativas cada\n\nNa hora 1:00, mostre pro time e colete crítica. Estratégia perfeita na gaveta não ajuda ninguém.\n\nQuanto tempo você leva no primeiro rascunho? Conta nos comentários e salva pro próximo planejamento 📌\n\nInspirado no post de Ed Biden (Hustle Badger).\n\n#estrategiadeproduto #productmanagement #roadmap #productmanager"
+ "Estratégia em 1 hora. Depois, itere.": "Estratégia em 1 hora. Depois, meses de iteração. ⏱️\n\n5 blocos de 10 minutos pra sair do zero:\n1. Visão em uma frase\n2. Quem é o público e qual dor mais cara ele tem\n3. 3 pilares que sustentam a visão\n4. Cadeia de impacto: da feature ao caixa\n5. Roadmap por pilar, com 2 ou 3 iniciativas cada\n\nNa hora 1:00, mostre pro time e colete crítica. Estratégia perfeita na gaveta não ajuda ninguém.\n\nQuanto tempo você leva no primeiro rascunho? Conta nos comentários e salva pro próximo planejamento 📌\n\nInspirado no post de Ed Biden (Hustle Badger).\n\n#estrategiadeproduto #productmanagement #roadmap #productmanager",
+ "8 hard skills novas do PM de IA": "Evals e context engineering foram só o começo. 🧰\n\nA IA virou produto, e o PM mudou junto. No carrossel, as 8 hard skills novas que o PM de IA precisa conhecer em 2026, cada uma com um exemplo do dia a dia:\n1️⃣ Prototipagem com IA\n2️⃣ Observabilidade (ler o trace)\n3️⃣ Prompt, RAG ou fine-tuning\n4️⃣ Brief de agente\n5️⃣ MCP e tool use\n6️⃣ Economia de IA\n7️⃣ Curadoria de dados\n8️⃣ PRD de IA\n\nNos próximos posts, uma por uma. Sem pressa.\n\nQual você quer ver primeiro? Comenta aqui e salva pra montar seu plano de estudo 📌\n\n#AIPM #productmanagement #inteligenciaartificial #productmanager",
+ "Prototipagem com IA: PRD ou protótipo?": "PRD de 12 páginas ou protótipo em 2 horas? 🛠️\n\nNo carrossel, um exemplo (ilustrativo) do começo ao fim: uma conta digital PJ querendo oferecer antecipação de recebíveis no app. Na 1ª rodada de teste, só 1 de 5 clientes entendeu o valor líquido. Depois de um ajuste na tela, 5 de 5 simularam e confirmaram sozinhos.\n\nO passo a passo:\n1️⃣ Escreva o problema em 5 linhas\n2️⃣ Peça as telas pra IA\n3️⃣ Troque o genérico por dados reais\n4️⃣ Teste com 5 clientes em 1 semana\n5️⃣ Ajustou? Teste de novo\n\nO protótipo não vai pra produção. O aprendizado vai.\n\nQual ferramenta você já usou pra prototipar? Conta nos comentários e salva pra fazer o seu 1º protótipo 📌\n\n#prototipagem #AIPM #productmanagement #IAnotrabalho",
+ "Prompt, RAG ou fine-tuning?": "Antes de pedir pra \"treinar um modelo nosso\", saiba qual alavanca resolve o problema. 🎚️\n\nPrompt: muda as instruções. Custa horas.\nRAG: a IA consulta seus documentos antes de responder. Custa dias a semanas.\nFine-tuning: o modelo é treinado de novo com milhares de exemplos. É o mais caro.\n\nO jeito de escolher: falta comportamento? Prompt. Falta informação? RAG. Falta escala barata? Fine-tuning. E sempre nessa ordem, medindo a cada passo.\n\nQual desses o seu time já usa? Comenta aqui e salva pra mostrar pro time 📌\n\n#RAG #AIPM #inteligenciaartificial #productmanagement",
+ "MCP e tool use": "Sem ferramentas, a IA só escreve. Com elas, ela consulta, cria e atualiza nos seus apps. 🔌\n\nTool use é a IA usando ferramentas. MCP é o padrão que liga o agente aos seus apps, como uma tomada padrão.\n\nNo carrossel, um exemplo do dia a dia: o agente lê os tickets no Jira, puxa as métricas da sprint, escreve o status no Drive e só avisa o time no Slack se você aprovar.\n\nO MCP liga os apps. Você define o limite do que ele pode ler, mudar ou apagar.\n\nQual app você ligaria primeiro no seu agente? Conta nos comentários e salva pra consultar depois 📌\n\n#MCP #agentesdeIA #AIPM #productmanagement",
+ "Brief de agente de IA": "Seu agente de IA travou no meio da tarefa? Provavelmente faltou o brief. 🧾\n\n\"Analisa o feedback\" e \"organiza meu backlog\" não são pedidos, são chutes. Um brief bom tem 5 partes:\n1️⃣ Objetivo\n2️⃣ Contexto\n3️⃣ Ferramentas\n4️⃣ O que ele não pode fazer\n5️⃣ O que é pronto\n\nAs duas últimas quase ninguém escreve, e são elas que levam o agente até o fim. No carrossel tem um exemplo de brief em 1 página.\n\nAgente não lê mente. Brief bom é a nova história de usuário do PM.\n\nQual dessas partes mais falta nos seus pedidos? Comenta aqui e salva pro próximo agente 📌\n\n#agentesdeIA #AIPM #productmanagement #IAnotrabalho",
+ "PRD de IA é outro bicho": "PRD de IA não é PRD com \"IA\" no título. 📄\n\nSe a resposta muda a cada vez, o requisito também muda. Na IA, \"funciona\" vira \"acerta X% das vezes\".\n\nAs 4 seções novas:\n1️⃣ Exemplos: respostas boas e ruins, lado a lado\n2️⃣ Avaliação: os evals e a nota mínima pra lançar\n3️⃣ Limites: o que a IA nunca pode fazer ou prometer\n4️⃣ Plano B: o que acontece quando ela erra\n\nNo carrossel também tem um checklist pra antes de mandar o PRD pro time.\n\nSeu último PRD de IA tinha plano B? Conta nos comentários e salva pro próximo PRD 📌\n\n#PRD #AIPM #productmanagement #productmanager",
+ "Economia de IA: custo x erro": "Quanto custa cada resposta da sua IA? Se você não sabe, ninguém no time sabe. 💸\n\nOs números que o PM de IA precisa acompanhar: custo por resposta, tempo de resposta, taxa de erro aceitável, volume de uso e custo por cliente ativo.\n\nNo carrossel, uma conta ilustrativa: com 1 milhão de respostas por mês, um modelo grande sai R$ 50 mil e um leve, R$ 5 mil. O grande acerta 96% no eval; o leve, 91%. Vale a troca? Depende do risco.\n\nSugerir assunto de e-mail? 10% de erro, tudo bem. Mostrar saldo? Erro zero.\n\nVocê sabe quanto custa cada resposta da sua IA? Conta aqui e salva pra próxima priorização 📌\n\n#AIPM #inteligenciaartificial #productmanagement #metricas",
+ "Observabilidade de IA: a IA errou, e agora?": "A IA errou. E agora? 🔍\n\nObservabilidade é o que o PM olha quando a resposta sai errada. Em 3 passos:\n1️⃣ Leia o trace: pergunta, documentos buscados, ferramentas e resposta\n2️⃣ Ache a causa (no exemplo, a IA deu a taxa errada porque leu um documento de 2024)\n3️⃣ Vire o erro em caso de teste no seu eval\n\nE uma rotina: toda sexta, 20 traces. 30 minutos lendo conversas reais mostram o que nenhum dashboard mostra.\n\nDashboard mostra o quê. Trace mostra o porquê.\n\nVocê leu algum trace da sua IA esta semana? Conta nos comentários e salva pra montar sua rotina 📌\n\n#observabilidade #AIPM #productmanagement #IAnotrabalho",
+ "Curadoria de dados é trabalho de PM": "Exemplo ruim, IA ruim. 📚\n\nCuradoria de dados é escolher e rotular os exemplos reais que ensinam e testam a sua IA. E isso é trabalho de PM.\n\nComece com 100 casos reais, não inventados: com os casos difíceis, perfis e canais variados, e a resposta certa marcada em cada um. No carrossel também tem um checklist da base: dados pessoais fora, base atualizada, dono definido.\n\nE o mais importante: rotule 50 casos com as suas mãos. É ali que você descobre as regras que faltavam.\n\nDado bom vale mais que modelo novo.\n\nQuem cuida da base de exemplos no seu time? Conta nos comentários e salva pra próxima reunião de IA 📌\n\n#dados #AIPM #productmanagement #inteligenciaartificial"
 };
   /* legenda trocada depois que o card já existia: atualiza só se a anotação ainda é a antiga */
   var LEGENDAS_TROCADAS = [
@@ -1069,6 +1171,7 @@ textarea{resize:vertical;min-height:84px}
   seedPosts(local, 'plano-seed-canva-2', POSTS_CANVA_2);
   addLegendas(local);
   seedNovos(local);
+  ordenaFila(local);
   trocaLegendas(local);
   start(local);
   setTimeout(syncPublicados, 1500);

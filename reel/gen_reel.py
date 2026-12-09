@@ -3,7 +3,8 @@
 Uso:
   python3 gen_reel.py PASTA_SLIDES SAIDA.mp4 [stickers.json] [--stills] [--bg=PASTA_FUNDOS]
 
---bg=PASTA_FUNDOS (recomendado): export do Canva de uma cópia do post sem textos e
+--force: gera mesmo se a revisão automática reprovar (NUNCA usar pra post automático).
+--bg=PASTA_FUNDOS (obrigatório pra post automático): export do Canva de uma cópia do post sem textos e
   figurinhas (mesmos nomes s1.png...). Com ele o fundo fica exato: o texto não aparece
   antes da hora nem duplicado, e a figurinha sai inteira.
 
@@ -218,6 +219,50 @@ def encode(path, frames_iter):
     os.replace(tmp, path)
 
 
+def check(Ds, clean_ok=True):
+    """Revisão automática antes de publicar. Devolve a lista de problemas (vazia = ok).
+    1) no fim de cada slide, o vídeo tem que bater com o slide do Canva (sem texto duplicado ou faltando);
+    2) logo depois da transição, o texto ainda não pode estar na tela (só na capa);
+    3) cada figurinha tem que sair inteira."""
+    probs = []
+    for i, D in enumerate(Ds):
+        n = i + 1; im = D['im'].astype(np.float32); SY = D['sy']; hh = im.shape[0]
+        smask = np.ones(im.shape[:2], bool)
+        for L in D['layers']:
+            if L['kind'] == 'sticker':
+                x0, y0, x1, y1 = L['box']; smask[max(0, y0 - 50):y1 + 50, max(0, x0 - 50):x1 + 50] = False
+        core = np.zeros(im.shape[:2], bool); core[80:hh - 80] = True  # bordas têm degradê de propósito
+        m = smask & core
+        end = frame(D, D['dur'] - 0.05)[SY:SY + hh]
+        d = np.abs(end - im).sum(2)
+        bad = (d > 60) & m
+        if bad.sum() > 150:
+            probs.append(f'slide {n}: fim do slide não bate com o Canva ({int(bad.sum())} px diferentes)')
+        # 2) nada pode estar na tela antes da hora: um instante antes de cada elemento entrar,
+        #    a área dele no vídeo não pode já mostrar o elemento (texto "fantasma" / duplicado)
+        for L in D['layers']:
+            if L['t0'] <= 0.05: continue
+            x0, y0, x1, y1 = L['box']
+            fr = frame(D, L['t0'] - 0.04)[SY + y0:SY + y1, x0:x1]
+            ink = L['a'] > 0.6
+            if L['kind'] == 'sticker':
+                ink &= np.abs(L['rgb'] - D['base'][y0:y1, x0:x1].astype(np.float32)).sum(2) > 40
+            if ink.sum() < 30: continue
+            dn = np.abs(fr - L['rgb']).sum(2)[ink].mean()      # quão parecido com o elemento
+            db = np.abs(fr - D['base'][y0:y1, x0:x1].astype(np.float32)).sum(2)[ink].mean()  # com o fundo
+            if dn < db * 0.6:
+                what = 'figurinha' if L['kind'] == 'sticker' else 'texto'
+                probs.append(f'slide {n}: {what} já aparece antes de entrar (y={y0}), vai ficar duplicado')
+        for L in D['layers']:
+            if L['kind'] != 'sticker': continue
+            x0, y0, x1, y1 = L['box']
+            real = (np.abs(im[y0:y1, x0:x1] - D['base'][y0:y1, x0:x1].astype(np.float32)).sum(2) > 40)
+            got = L['a'] > 0.5
+            if real.sum() and (real & ~got).sum() / real.sum() > 0.03:
+                probs.append(f'slide {n}: figurinha cortada ({100 * (real & ~got).sum() / real.sum():.0f}% faltando)')
+    return probs
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     src, out = args[0], args[1]
@@ -233,6 +278,12 @@ def main():
             for t in (0.0 if i == 0 else 0.25, D['dur'] - 0.05):
                 cv2.imwrite(f'{out}/still_{i + 1}_{t:.2f}.jpg', np.clip(scene(Ds, i, t), 0, 255).astype(np.uint8))
         return
+    probs = check(Ds, bgdir is not None)
+    if probs:
+        print('REVISAO REPROVOU:'); [print(' -', p) for p in probs]
+        if '--force' not in sys.argv: raise SystemExit(2)
+    else:
+        print('revisao ok')
     work = tempfile.mkdtemp(); parts = []
     for i, D in enumerate(Ds):
         pth = os.path.join(work, f'scene{i + 1}.mp4')

@@ -74,8 +74,10 @@ def detect(im, stickers, first):
         t_st += 0.35
     # duração: tempo de leitura pelo volume de "tinta" no slide
     ink = diff.mean()
-    dur = 3.4 + 0.3 * len(blocks) + 8.0 * ink
-    dur = min(7.5, max(4.0, dur, t_st + 1.2))
+    # (a Lalá pediu mais tempo de leitura: cada slide fica pelo menos ~3 s parado depois de completo)
+    dur = 4.0 + 0.45 * len(blocks) + 8.0 * ink
+    if first: dur = min(dur, 6.0)  # capa: só o gancho, não precisa demorar
+    dur = min(10.0, max(5.0 if first else 7.0, dur, t_st + 2.5))
     return elems, dur, bg, tex
 
 

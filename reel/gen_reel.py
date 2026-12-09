@@ -1,7 +1,11 @@
 """Transforma os slides PNG de um carrossel em um Reel 9:16 animado.
 
 Uso:
-  python3 gen_reel.py PASTA_SLIDES SAIDA.mp4 [stickers.json] [--stills]
+  python3 gen_reel.py PASTA_SLIDES SAIDA.mp4 [stickers.json] [--stills] [--bg=PASTA_FUNDOS]
+
+--bg=PASTA_FUNDOS (recomendado): export do Canva de uma cópia do post sem textos e
+  figurinhas (mesmos nomes s1.png...). Com ele o fundo fica exato: o texto não aparece
+  antes da hora nem duplicado, e a figurinha sai inteira.
 
 PASTA_SLIDES: s1.png, s2.png, ... (export do Canva, 1080 de largura)
 stickers.json (opcional): {"1": [[left, top, width, height], ...], ...} em pixels do PNG.
@@ -41,10 +45,14 @@ def auto_stickers(im):
     return out
 
 
-def detect(im, stickers, first):
+def detect(im, stickers, first, clean=None):
     h, w = im.shape[:2]
     bg, tex = corner_bg(im)
-    diff = np.abs(im.astype(int) - bg).sum(2) > (60 if tex > 6 else 40)
+    if clean is not None:
+        # fundo limpo exportado do Canva (sem textos e figurinhas): diferença exata
+        diff = np.abs(im.astype(int) - clean.astype(int)).sum(2) > 30
+    else:
+        diff = np.abs(im.astype(int) - bg).sum(2) > (60 if tex > 6 else 40)
     smask = np.zeros((h, w), np.uint8)
     for (x, y, sw, sh) in stickers:
         smask[max(0, y - 6):y + sh + 6, max(0, x - 6):x + sw + 6] = 1
@@ -55,7 +63,7 @@ def detect(im, stickers, first):
     blocks = []
     for x, y, bw, bh, area in st[1:]:
         if area < 700: continue
-        if bw * bh > 0.6 * w * h: continue  # painel de fundo: fica parado
+        if clean is None and bw * bh > 0.6 * w * h: continue  # painel de fundo: fica parado
         x0, y0 = max(0, x - 4), max(0, y - 4)
         blocks.append((x0, y0, min(w, x + bw + 4), min(h, y + bh + 4)))
     blocks.sort(key=lambda b: (b[1] // 30, b[0]))
@@ -81,14 +89,19 @@ def detect(im, stickers, first):
     return elems, dur, bg, tex
 
 
-def prep(path, stickers, first):
+def prep(path, stickers, first, clean_path=None):
     im = cv2.imread(path)
+    clean = cv2.imread(clean_path) if clean_path and os.path.exists(clean_path) else None
+    if clean is not None and clean.shape != im.shape:
+        clean = cv2.resize(clean, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_AREA)
     if im.shape[1] != 1080:
         s = 1080 / im.shape[1]
         im = cv2.resize(im, (1080, int(round(im.shape[0] * s))), interpolation=cv2.INTER_AREA)
         if stickers: stickers = [[int(v * s) for v in b] for b in stickers]
     if stickers is None: stickers = auto_stickers(im)
-    elems, dur, bg, tex = detect(im, stickers, first)
+    if clean is not None and im.shape[1] != clean.shape[1]:
+        clean = cv2.resize(clean, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_AREA)
+    elems, dur, bg, tex = detect(im, stickers, first, clean)
     # fundo sem os elementos: cada bloco é coberto pela cor ao redor dele
     # (assim texto dentro de card some sem apagar o card); figurinha e fundo com textura: inpaint
     base = im.copy(); hh, ww = im.shape[:2]
@@ -105,12 +118,16 @@ def prep(path, stickers, first):
         base[y0:y1, x0:x1] = med
     if imask.any():
         base = cv2.inpaint(base, imask, 5, cv2.INPAINT_TELEA)
+    if clean is not None:
+        base = clean.copy()  # fundo exato: nada de texto ou figurinha "fantasma" no fundo
     layers = []
     for (x0, y0, x1, y1), t0, kind in elems:
         crop = im[y0:y1, x0:x1].astype(np.float32)
         b = base[y0:y1, x0:x1].astype(np.float32)
         if kind == 'sticker':
             diffm = (np.abs(crop - b).sum(2) > 18).astype(np.uint8)
+            if clean is not None:
+                diffm = cv2.morphologyEx(diffm, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
             ff = 1 - diffm; hh, ww = ff.shape
             region = np.zeros_like(ff)
             for (sx, sy) in [(0, 0), (ww - 1, 0), (0, hh - 1), (ww - 1, hh - 1)]:
@@ -207,7 +224,9 @@ def main():
     st = json.load(open(args[2])) if len(args) > 2 and os.path.exists(args[2]) else {}
     files = sorted(glob.glob(os.path.join(src, 's*.png')) + glob.glob(os.path.join(src, 's*.jpg')),
                    key=lambda f: int(re.findall(r'(\d+)', os.path.basename(f))[0]))
-    Ds = [prep(f, st.get(str(k + 1)), k == 0) for k, f in enumerate(files)]
+    bgdir = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--bg=')), None)
+    Ds = [prep(f, st.get(str(k + 1)), k == 0, os.path.join(bgdir, os.path.basename(f)) if bgdir else None)
+          for k, f in enumerate(files)]
     if '--stills' in sys.argv:
         os.makedirs(out, exist_ok=True)
         for i, D in enumerate(Ds):

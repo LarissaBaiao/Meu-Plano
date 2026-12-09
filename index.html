@@ -942,7 +942,10 @@ textarea{resize:vertical;min-height:84px}
     ['Economia de IA: custo x erro', 'https://www.canva.com/design/DAHdI2kF1JA/edit'],
     ['Observabilidade de IA: a IA errou, e agora?', 'https://www.canva.com/design/DAHdI-DqHOY/edit'],
     ['Curadoria de dados é trabalho de PM', 'https://www.canva.com/design/DAHdI_wHyVg/edit'],
-    ['Se a IA faz, o que sobra pra você?', 'https://www.canva.com/d/Re3v4IDdMDONS4q']
+    ['Se a IA faz, o que sobra pra você?', 'https://www.canva.com/d/Re3v4IDdMDONS4q'],
+  /* reflexão semanal (sexta) e série de transição para Produtos */
+    ['Reflexão: dizer não é dizer sim', 'https://www.canva.com/design/DAHdPd1NKqs/edit'],
+    ['Transição 1: você já faz trabalho de PM', 'https://www.canva.com/design/DAHdPQIxnkw/edit']
   ];
   function seedNovos(d) {
     var once = false;
@@ -978,7 +981,9 @@ textarea{resize:vertical;min-height:84px}
     "Se a IA faz, o que sobra pra você?",
     "8 hard skills novas do PM de IA",
     "5 perguntas que todo contexto precisa responder",
+    "Reflexão: dizer não é dizer sim",
     "Prototipagem com IA: PRD ou protótipo?",
+    "Transição 1: você já faz trabalho de PM",
     "Oceano Azul da senioridade em Produto",
     "Prompt, RAG ou fine-tuning?",
     "PMO Polícia x PMO Motor",
@@ -1038,7 +1043,7 @@ textarea{resize:vertical;min-height:84px}
   ];
   /* uma vez por aparelho: põe os cards de post de "A fazer" na ordem da FILA (usa as mesmas posições, só troca quem fica em cada uma) */
   function ordenaFila(d) {
-    var FLAG = 'plano-fila-1', feito = false, novos = POSTS_NOVOS.slice(-9);
+    var FLAG = 'plano-fila-2', feito = false, novos = POSTS_NOVOS.slice(-11);
     try { if (localStorage.getItem(FLAG)) return; } catch (e) { return; }
     d.collection('cards').onSnapshot(function (snap) {
       if (feito) return;
@@ -1121,6 +1126,8 @@ textarea{resize:vertical;min-height:84px}
  "Economia de IA: custo x erro": "Quanto custa cada resposta da sua IA? Se você não sabe, ninguém no time sabe. 💸\n\nOs números que o PM de IA precisa acompanhar: custo por resposta, tempo de resposta, taxa de erro aceitável, volume de uso e custo por cliente ativo.\n\nNo carrossel, uma conta ilustrativa: com 1 milhão de respostas por mês, um modelo grande sai R$ 50 mil e um leve, R$ 5 mil. O grande acerta 96% no eval; o leve, 91%. Vale a troca? Depende do risco.\n\nSugerir assunto de e-mail? 10% de erro, tudo bem. Mostrar saldo? Erro zero.\n\nVocê sabe quanto custa cada resposta da sua IA? Conta aqui e salva pra próxima priorização 📌\n\n#AIPM #inteligenciaartificial #productmanagement #metricas",
  "Observabilidade de IA: a IA errou, e agora?": "A IA errou. E agora? 🔍\n\nObservabilidade é o que o PM olha quando a resposta sai errada. Em 3 passos:\n1️⃣ Leia o trace: pergunta, documentos buscados, ferramentas e resposta\n2️⃣ Ache a causa (no exemplo, a IA deu a taxa errada porque leu um documento de 2024)\n3️⃣ Vire o erro em caso de teste no seu eval\n\nE uma rotina: toda sexta, 20 traces. 30 minutos lendo conversas reais mostram o que nenhum dashboard mostra.\n\nDashboard mostra o quê. Trace mostra o porquê.\n\nVocê leu algum trace da sua IA esta semana? Conta nos comentários e salva pra montar sua rotina 📌\n\n#observabilidade #AIPM #productmanagement #IAnotrabalho",
  "Curadoria de dados é trabalho de PM": "Exemplo ruim, IA ruim. 📚\n\nCuradoria de dados é escolher e rotular os exemplos reais que ensinam e testam a sua IA. E isso é trabalho de PM.\n\nComece com 100 casos reais, não inventados: com os casos difíceis, perfis e canais variados, e a resposta certa marcada em cada um. No carrossel também tem um checklist da base: dados pessoais fora, base atualizada, dono definido.\n\nE o mais importante: rotule 50 casos com as suas mãos. É ali que você descobre as regras que faltavam.\n\nDado bom vale mais que modelo novo.\n\nQuem cuida da base de exemplos no seu time? Conta nos comentários e salva pra próxima reunião de IA 📌\n\n#dados #AIPM #productmanagement #inteligenciaartificial",
+ "Reflexão: dizer não é dizer sim": "Quantos “sins” você deu essa semana? 🤔\n\nMais um campo no formulário, mais um relatório, mais uma exceção pro cliente grande. Sozinho, cada pedido parece pequeno. Somados, viram um produto que faz um pouco de tudo e não resolve nada direito.\n\nDizer “não” pra uma feature é dizer “sim” pro produto: pro problema que mais importa, pro foco do time e pra quem usa.\n\nE um bom “não” tem 3 partes: o motivo, o custo e a porta aberta. Não é “não”. É “não agora, e aqui está o porquê”.\n\nQual foi o “não” mais difícil (e mais certo) que você já deu? Me conta 👇\n\n#productmanagement #priorizacao #produto #productmanager",
+ "Transição 1: você já faz trabalho de PM": "Quer migrar pra Produto e acha que não tem experiência? Talvez você já faça trabalho de PM. Só não chama assim. 🧭\n\n5 sinais pra reconhecer:\n1️⃣ Você pergunta “por quê?” antes de “como?” (discovery)\n2️⃣ Você traduz o que uma área diz pra outra (stakeholders)\n3️⃣ Você decide o que fica de fora (priorização)\n4️⃣ Você volta pra ver se funcionou (resultado)\n5️⃣ Você conhece a dor do cliente de perto (cliente)\n\nNo post, cada sinal vem com uma dica de como usar na entrevista.\n\nTransição não começa no cargo. Começa quando você dá nome ao que já faz.\n\n📘 Os frameworks pra dar o próximo passo estão no meu ebook de Product Management (link na bio).\n\nQual desses sinais você já tem? Comenta o número 👇 e salva pra sua próxima entrevista 📌\n\nEsse é o 1º post da série de transição para Produtos.\n\n#transicaodecarreira #carreiraemproduto #productmanager #produto",
  "Se a IA faz, o que sobra pra você?": "Essa pergunta não sai da minha cabeça: se a IA faz quase tudo, o que fica com a gente? 🤔\n\nPra mim, é entender por que estamos construindo e pra quem.\n\nA ideia surgiu de uma fala do André Palma (Itaú) no Product Camp 2026.\n\nE pra você, o que fica? 👇\n\n#productmanagement #ia #pm #carreira"
 };
   /* legenda trocada depois que o card já existia: atualiza só se a anotação ainda é a antiga */

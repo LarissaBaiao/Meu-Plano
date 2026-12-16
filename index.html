@@ -946,7 +946,8 @@ textarea{resize:vertical;min-height:84px}
   /* reflexão semanal (sexta) e série de transição para Produtos */
     ['Reflexão: dizer não é dizer sim', 'https://www.canva.com/design/DAHdPd1NKqs/edit'],
     ['Transição 1: você já faz trabalho de PM', 'https://www.canva.com/design/DAHdPQIxnkw/edit'],
-    ['5 termos que todo PM de IA precisa dominar', 'https://www.canva.com/design/DAHdzUpU24I/edit']
+    ['5 termos que todo PM de IA precisa dominar', 'https://www.canva.com/design/DAHdzUpU24I/edit'],
+    ['AI Slop e Brain Fry', 'https://www.canva.com/design/DAHd45n60vE/edit']
   ];
   function seedNovos(d) {
     var once = false;
@@ -986,6 +987,7 @@ textarea{resize:vertical;min-height:84px}
     "Prototipagem com IA: PRD ou protótipo?",
     "Transição 1: você já faz trabalho de PM",
     "5 termos que todo PM de IA precisa dominar",
+    "AI Slop e Brain Fry",
     "Oceano Azul da senioridade em Produto",
     "Prompt, RAG ou fine-tuning?",
     "PMO Polícia x PMO Motor",
@@ -1045,7 +1047,7 @@ textarea{resize:vertical;min-height:84px}
   ];
   /* uma vez por aparelho: põe os cards de post de "A fazer" na ordem da FILA (usa as mesmas posições, só troca quem fica em cada uma) */
   function ordenaFila(d) {
-    var FLAG = 'plano-fila-3', feito = false, novos = POSTS_NOVOS.slice(-12);
+    var FLAG = 'plano-fila-4', feito = false, novos = POSTS_NOVOS.slice(-12);
     try { if (localStorage.getItem(FLAG)) return; } catch (e) { return; }
     d.collection('cards').onSnapshot(function (snap) {
       if (feito) return;
@@ -1066,6 +1068,7 @@ textarea{resize:vertical;min-height:84px}
   }
   /* legendas sugeridas, por título do post */
   var LEGENDAS = {
+ "AI Slop e Brain Fry": "AI Slop e Brain Fry: a IA está fritando seu cérebro? 🧠🔥\n\nNo Reel, os dois lados do problema da IA no trabalho:\n• AI Slop (ou workslop): conteúdo de IA que parece pronto, mas é raso. Em pesquisa de Stanford e BetterUp, 4 em 10 profissionais receberam um no último mês, com quase 2h de retrabalho por caso\n• Brain Fry: fadiga mental de usar ou supervisionar IA além da conta (BCG e UC Riverside, HBR)\n• Um alimenta o outro: o slop de um vira o brain fry do outro\n• Antídoto: você pensa, a IA pole. E uma IA por vez.\n\nQual dos dois mais te pega? Conta nos comentários e salva pra lembrar antes do próximo envio.\n\n#aislop #brainfry #productmanagement #iaNoTrabalho",
  "5 termos que todo PM de IA precisa dominar": "5 termos que todo PM de IA precisa dominar, porque o trabalho não acaba no lançamento. 🚀\n\nNo carrossel, o que acontece com o seu produto de IA depois do go-live:\n• Janela de contexto: quando enche, a IA esquece o começo\n• Temperatura: o botão entre previsível e criativo\n• Taxa de alucinação: quanto a IA afirma sem fonte\n• Model drift: a qualidade caindo em silêncio\n• Canary rollout: lançar para poucos antes de todos\n\n📘 Evals e métricas de produto com IA estão no meu ebook de Product Management. Link na bio.\n\nQual desses termos você já usa no dia a dia? Conta nos comentários e salva pra consultar depois.\n\n#pmdeia #productmanagement #gestaodeprodutos #inteligenciaartificial",
  "Seu primeiro eval de IA em 5 passos": "Sua IA rascunha respostas pro atendimento. Mas como você sabe se ela tá boa? 🤔\n\nNo carrossel, um exemplo (ilustrativo) do começo ao fim: um banco digital que usa IA pra rascunhar as respostas do chat. Na 1ª rodada, só 19 de 30 respostas passaram, e 6 inventaram prazo de estorno. Depois de uma mudança, 28 de 30. Aí lançou.\n\nSeu primeiro eval em 5 passos:\n1️⃣ Leia 30 respostas reais\n2️⃣ Dê nome às falhas\n3️⃣ Transforme cada falha numa pergunta de sim ou não\n4️⃣ Defina a régua de lançamento antes de testar\n5️⃣ Mudou algo? Rode de novo\n\n💬 Qual falha mais aparece na IA que você cuida?\n\nBaseado no texto de Maryam Aidini (Product Unfold).\n\n#ProductManagement #GestaoDeProduto #IA #AIEvals #ProductManager #AIPM",
  "Context engineering: agente com evidência": "Seu agente de IA sugeriu um tour guiado no onboarding. Só que o problema era outro. 🤔\n\nNo carrossel, um exemplo (ilustrativo) do começo ao fim: um sistema financeiro pra empresas em que as contas novas não chegavam a importar os dados do ERP. O 1º palpite do agente foi um tour guiado. Os replays mostraram a causa real: conectar o ERP exigia um admin, e quem fazia o setup não era.\n\nContext engineering é isso: dar ao agente o contexto certo e pedir evidência, não opinião.\n1️⃣ Pergunta específica e meta de sucesso\n2️⃣ Uso, feedback, sessões, papéis e meta juntos\n3️⃣ Evidência e checagem antes de agir\n4️⃣ Teste a mudança. O agente sugere, você aprova.\n\n💬 Qual fonte de contexto mais falta no seu time?\n\nBaseado em artigo do blog da Pendo.\n\n#ProductManagement #GestaoDeProduto #IA #AgentesDeIA #ContextEngineering #ProductManager",
